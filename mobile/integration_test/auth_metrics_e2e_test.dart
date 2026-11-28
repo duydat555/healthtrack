@@ -6,6 +6,8 @@ import 'package:healthtrack/core/token_storage.dart';
 import 'package:healthtrack/main.dart';
 import 'package:integration_test/integration_test.dart';
 
+import 'glass_helpers.dart';
+
 /// Chạy với backend local trên Android Emulator/thiết bị hoặc iOS Simulator.
 /// Tạo tài khoản và chỉ số giả lập.
 ///
@@ -46,7 +48,7 @@ void main() {
     await tester.enterText(find.byType(TextFormField).at(0), 'E2E Test');
     await tester.enterText(find.byType(TextFormField).at(1), email);
     await tester.enterText(find.byType(TextFormField).at(2), password);
-    await tester.tap(find.widgetWithText(FilledButton, 'Đăng ký'));
+    await tapGlass(tester, 'Đăng ký');
     await settle(tester);
     // Tài khoản mới chưa có chiều cao nên app mở luồng onboarding: bỏ qua để vào Tổng quan
     await tester.tap(find.text('Bỏ qua'));
@@ -60,15 +62,15 @@ void main() {
     final router = container.read(routerProvider);
     router.go('/profile');
     await settle(tester);
-    await tester.tap(find.widgetWithText(OutlinedButton, 'Đăng xuất'));
+    await tester.tap(find.text('Đăng xuất'));
     await settle(tester);
-    await tester.tap(find.widgetWithText(TextButton, 'Đăng xuất'));
+    await tester.tap(find.text('Đăng xuất').last);
     await settle(tester);
     expect(find.text('Đăng nhập'), findsWidgets);
 
     await tester.enterText(find.byType(TextFormField).at(0), email);
     await tester.enterText(find.byType(TextFormField).at(1), password);
-    await tester.tap(find.widgetWithText(FilledButton, 'Đăng nhập'));
+    await tapGlass(tester, 'Đăng nhập');
     await settle(tester);
     expect(find.text('Hôm nay'), findsWidgets);
 
@@ -79,7 +81,7 @@ void main() {
     await settle(tester);
     await tester.enterText(find.byType(TextFormField).first, '72.4');
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Ghi cân nặng'));
+    await tapGlass(tester, 'Ghi cân nặng');
     await settle(tester);
 
     expect(find.text('72,4 kg', findRichText: true), findsOneWidget);
@@ -87,9 +89,9 @@ void main() {
     // Không để lại token của tài khoản thử nghiệm trong vùng lưu trữ bảo mật trên thiết bị.
     router.go('/profile');
     await settle(tester);
-    await tester.tap(find.widgetWithText(OutlinedButton, 'Đăng xuất'));
+    await tester.tap(find.text('Đăng xuất'));
     await settle(tester);
-    await tester.tap(find.widgetWithText(TextButton, 'Đăng xuất'));
+    await tester.tap(find.text('Đăng xuất').last);
     await settle(tester);
     expect(await SecureTokenStorage().read(), isNull);
   });

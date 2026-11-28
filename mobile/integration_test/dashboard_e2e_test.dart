@@ -8,6 +8,8 @@ import 'package:healthtrack/features/health/health_repository.dart';
 import 'package:healthtrack/main.dart';
 import 'package:integration_test/integration_test.dart';
 
+import 'glass_helpers.dart';
+
 /// E2E Dashboard với backend local; tạo tài khoản và dữ liệu sức khỏe giả riêng cho lần chạy.
 /// Android Emulator:
 ///   cd mobile && flutter test integration_test/dashboard_e2e_test.dart -d emulator-5554 \
@@ -43,7 +45,7 @@ void main() {
     await tester.enterText(find.byType(TextFormField).at(0), 'Dashboard E2E');
     await tester.enterText(find.byType(TextFormField).at(1), email);
     await tester.enterText(find.byType(TextFormField).at(2), password);
-    await tester.tap(find.widgetWithText(FilledButton, 'Đăng ký'));
+    await tapGlass(tester, 'Đăng ký');
     await settle(tester);
     // Tài khoản mới chưa có chiều cao nên app mở luồng onboarding: bỏ qua để vào Tổng quan
     await tester.tap(find.text('Bỏ qua'));
@@ -86,9 +88,9 @@ void main() {
     final router = container.read(routerProvider);
     router.go('/profile');
     await settle(tester);
-    await tester.tap(find.widgetWithText(OutlinedButton, 'Đăng xuất'));
+    await tester.tap(find.text('Đăng xuất'));
     await settle(tester);
-    await tester.tap(find.widgetWithText(TextButton, 'Đăng xuất'));
+    await tester.tap(find.text('Đăng xuất').last);
     await settle(tester);
     expect(await SecureTokenStorage().read(), isNull);
   });
