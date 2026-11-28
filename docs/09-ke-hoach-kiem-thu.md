@@ -47,11 +47,11 @@ Tài liệu này liên kết phạm vi sản phẩm trong Project Charter/WBS, A
 | MOB-02 Dashboard | Dashboard hiển thị sau đăng ký với dữ liệu lấy từ API | Widget, E2E | T49, Issue #67 | Widget test và E2E Android pass; chi tiết môi trường bên dưới |
 | MOB-03 Biểu đồ xu hướng | Biểu đồ nước 7 ngày hiển thị trung bình đúng; ngày thiếu dữ liệu được tính là 0 ở dashboard | Widget, E2E | T50, T52, Issue #67 | Widget test và E2E pass với 7 ngày giả lập, gồm ngày không có dữ liệu; chi tiết bên dưới |
 | UI-01 Điều hướng và trạng thái giao diện | Điều hướng tab; màn hình có loading/error/empty; Semantics cho VoiceOver và tương phản theo AC T63 | Widget, thiết bị | T10, T63, WBS 4.1 | Có test widget trong `mobile/test/`; chưa chạy trong Issue #22 |
-| IOS-01 Liquid Glass và dự phòng | iOS 26 dùng native glass; iOS 18 có BackdropFilter; kiểm tra Reduce Transparency; đo FPS khi cuộn | Widget, thiết bị, hiệu năng | T76–T80, WBS 4.2 | Có test package Liquid Glass; kiểm tra thiết bị và kết quả FPS còn là kế hoạch; chưa chạy trong Issue #22 |
+| IOS-01 Liquid Glass và dự phòng | iOS 26 dùng native glass; iOS 18 có BackdropFilter; kiểm tra Reduce Transparency; đo FPS khi cuộn | Widget, thiết bị, hiệu năng | T76–T80, WBS 4.2 | Có test package Liquid Glass; đã đo khung hình cuộn trên Simulator iOS 27.2 (Issue #95, xem mục bên dưới); iOS 18 và Reduce Transparency chưa kiểm được; chưa đo trên iPhone thật |
 | SEC-01 Kiểm thử bảo mật cơ bản | Checklist kiểm tra IDOR, SQL injection, XSS và rate limit; ghi nhận phát hiện thành issue | Bảo mật, integration | T61 | Có `backend/tests/test_security.py` và `test_rate_limit_timing.py`; checklist OWASP toàn diện chưa có kết quả ghi nhận ở đây |
 | PERF-01 Hiệu năng dashboard | Đo frame build/raster và rebuild widget; kiểm tra lại trên iPhone thật ở profile trước nghiệm thu | Hiệu năng, thiết bị | T51, Issue #66, WBS 5.1 | Đã ghi nhận trong phần “Hiệu năng giao diện” bên dưới cho iPhone 13 Simulator debug; chưa có đo profile trên iPhone thật |
 | CLOUD-01 Triển khai backend | Backend HTTPS; migration tự chạy khi khởi động; biến môi trường an toàn | Integration, bảo mật, E2E | T64, WBS 2.0 | Kế hoạch; chưa ghi nhận kết quả triển khai trong ma trận này |
-| CLOUD-02 Phát hành và giám sát | Workflow deploy sau merge main; endpoint sống để giám sát; app TestFlight/Xcode gọi API cloud HTTPS | Integration, E2E | T65–T66 | Kế hoạch; chưa ghi nhận kết quả phát hành trong ma trận này |
+| CLOUD-02 Phát hành và giám sát | Workflow deploy sau merge main; endpoint sống để giám sát; app TestFlight/Xcode gọi API cloud HTTPS | Integration, E2E | T65–T66 | E2E cloud đã đạt trên Simulator ngày 2026-11-28 (Issue #75); TestFlight chưa phát hành (Issue #80) |
 | UAT-83 Nghiệm thu luồng lõi | Kịch bản dựa trên AC; ít nhất 10 người dùng thử; ghi phản hồi và lỗi | UAT | Issue #83, Charter, WBS 6.1 | Đã chuẩn bị kịch bản/biểu mẫu tại `docs/15-ke-hoach-uat.md`; chưa thực hiện với người dùng |
 
 ## Quy tắc dùng ma trận
@@ -141,7 +141,46 @@ D:\flutter\bin\flutter.bat test integration_test/cloud_core_flows_test.dart -d e
 
 Có thể thay `emulator-5554` bằng ID của thiết bị. Test chỉ nhận URL HTTPS; preflight xác nhận readiness, database và endpoint reminders trước khi đăng ký tài khoản. Không dùng tài khoản hoặc dữ liệu sức khỏe thật.
 
-**Trạng thái ngày 2026-11-13:** mã nguồn API reminders của Issue #68 đã có trong `origin/main`. Backend cloud trả readiness `ready` và database `ok`, nhưng OpenAPI tại `/api/v1/openapi.json` chưa có `/api/v1/reminders` và gọi endpoint trả 404. Vì vậy test preflight sẽ dừng trước khi tạo tài khoản/dữ liệu; chưa thể ghi nhận E2E đạt cho đến khi leader triển khai bản có #68 lên cloud. Sau khi chạy thành công, bổ sung thiết bị, commit, thời điểm và log/kết quả thực tế tại đây.
+**Kết quả ngày 2026-11-28 (Simulator):** đạt.
+
+| Hạng mục | Giá trị |
+|---|---|
+| Thiết bị | iPhone 13 Simulator, iOS 27.2 (iOS 26 trở lên, nút và thanh tab là platform view kính thật) |
+| Backend | `https://healthtrack-api-w0sm.onrender.com/api/v1`; readiness `ready`, database `ok`; OpenAPI đã có `/reminders`, `/workouts` (kèm `/workouts/stats` và `/workouts/{id}/gpx`) |
+| Commit | `55ad471` (main) cộng thay đổi sửa test trong Issue #75 |
+| `cloud_core_flows_test.dart` | **Đạt**, 1 phút 58 giây: đăng ký, ghi 777 ml nước, biểu đồ 7 điểm khớp API, tạo nhắc uống nước và xác minh qua API |
+| `auth_metrics_e2e_test.dart` | **Đạt**, 2 phút 48 giây (đăng ký, đăng xuất, đăng nhập lại, ghi cân nặng) |
+| `dashboard_e2e_test.dart` | **Đạt**, 1 phút 24 giây |
+| `e2e_backend_test.dart` | **Chưa chạy**: bài này cần backend chạy local (`localhost:8200`). Đã sửa cùng kiểu với các bài kia nhưng chưa chạy lại |
+
+Tài khoản giả lập (`*@healthtrack.example`) và log nước vẫn còn trên cloud; nhắc thử nghiệm đã xóa trong teardown.
+
+**Lỗi của chính bộ test phát hiện khi chạy:** các bài integration_test cũ tìm nút bằng `FilledButton`/`OutlinedButton`, trong khi nút chính đã đổi sang `GlassButton` và nút Đăng xuất đã thành một hàng cài đặt. Hơn nữa, trên iOS 26 trở lên nút kính và nút icon tròn là platform view native nên `tester.tap` không chạm được. Đã thêm `mobile/integration_test/glass_helpers.dart` (`tapGlass`, `tapRoundIcon`) gọi thẳng `onPressed`, và cập nhật các bài test. Hệ quả: bài test cũ chưa từng chạy đạt trên giao diện hiện tại cho tới lần này.
+
+## Kiểm thử Liquid Glass và hiệu năng cuộn (Issue #95)
+
+Bộ đo `mobile/integration_test/glass_scroll_perf_test.dart` đăng ký tài khoản giả lập, vào Tổng quan (có thanh tab kính và các nút kính), cuộn lên xuống 6 lượt rồi ghi thời gian build/raster từng khung hình và số platform view đang dựng.
+
+```
+cd mobile && flutter test integration_test/glass_scroll_perf_test.dart -d THIET_BI \
+  --dart-define=API_URL=https://healthtrack-api-w0sm.onrender.com/api/v1
+```
+
+**Kết quả ngày 2026-11-28, iPhone 13 Simulator, iOS 27.2, chế độ debug:**
+
+| Chế độ | Khung | Build p50 / p90 / lớn nhất (ms) | Raster p50 / p90 / lớn nhất (ms) | Khung vượt 16,7 ms (60 Hz) | Khung vượt 8,3 ms (120 Hz) | Platform view |
+|---|---|---|---|---|---|---|
+| Sáng | 560 | 0,96 / 3,02 / 17,45 | 0,79 / 1,27 / 6,99 | 2 | 10 | 3 |
+| Tối | 559 | 1,09 / 3,01 / 18,38 | 0,80 / 1,31 / 7,02 | 2 | 6 | 3 |
+
+Đọc kết quả: 99,6% khung hình nằm trong ngân sách 60 Hz và 98 đến 99% trong ngân sách 120 Hz, dù đang ở chế độ debug (chậm hơn profile/release). Chỉ có 3 platform view trên Tổng quan (thanh tab và các nút kính ở đầu trang), không có platform view trong danh sách cuộn. Giới hạn: Simulator không phản ánh GPU máy thật, nên số tuyệt đối chỉ để so sánh tương đối; chưa đo trên iPhone thật. Bộ đo cũ `dashboard_perf_test.dart` không đăng nhập nên thực chất đo màn Đăng nhập; dùng bộ mới cho Tổng quan.
+
+| Tiêu chí của Issue #95 | Kết quả |
+|---|---|
+| Kiểm tra trên Simulator iOS 26 | **Đạt** trên iOS 27.2 (cùng nhánh iOS 26 trở lên): thanh tab, nút +, nút kính, sáng và tối, chữ tab đang chọn đổi màu theo chế độ |
+| Kiểm tra trên Simulator iOS 18 | **Chưa làm được**: máy này chỉ có runtime iOS 27.2, chưa tải runtime iOS 18. Nhánh dự phòng (iOS dưới 26, Android) mới chỉ được kiểm bằng widget test (`forceFallback`), chưa nhìn trên máy |
+| Kiểm tra Reduce Transparency | **Chưa kiểm được**: đặt `ReduceTransparencyEnabled` qua `simctl spawn defaults` không có tác dụng trên Simulator đang chạy (thanh tab vẫn trong suốt); cần bật bằng tay trong Cài đặt, Trợ năng, Màn hình và cỡ chữ |
+| Đo FPS khi cuộn | **Đạt** (bảng trên), chỉ trên Simulator ở chế độ debug |
 
 ## Kế hoạch kiểm thử tracking và GPX giả lập (Issue #249)
 
