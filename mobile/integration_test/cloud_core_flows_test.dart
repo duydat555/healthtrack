@@ -9,6 +9,8 @@ import 'package:healthtrack/features/health/health_repository.dart';
 import 'package:healthtrack/main.dart';
 import 'package:integration_test/integration_test.dart';
 
+import 'glass_helpers.dart';
+
 /// E2E với backend cloud: đăng ký, ghi nước, xem biểu đồ và tạo nhắc trên app.
 /// Chạy sau khi API reminders được triển khai lên cloud (backend có #68).
 ///
@@ -92,7 +94,7 @@ void main() {
     await tester.enterText(find.byType(TextFormField).at(0), 'E2E Cloud Test');
     await tester.enterText(find.byType(TextFormField).at(1), email);
     await tester.enterText(find.byType(TextFormField).at(2), password);
-    await tester.tap(find.widgetWithText(FilledButton, 'Đăng ký'));
+    await tapGlass(tester, 'Đăng ký');
     await settle(tester);
     await tester.tap(find.text('Bỏ qua'));
     await settle(tester);
@@ -109,7 +111,7 @@ void main() {
     router.push('/add');
     await settle(tester);
     await tester.enterText(find.byType(TextFormField).first, '777');
-    await tester.tap(find.widgetWithText(FilledButton, 'Thêm nước'));
+    await tapGlass(tester, 'Thêm nước');
     await settle(tester);
 
     // Biểu đồ được dựng trong danh sách cuộn của Dashboard.
@@ -142,9 +144,9 @@ void main() {
     final remindersBefore = await repository.reminders();
     final oldIds = remindersBefore.map((reminder) => reminder.id).toSet();
 
-    await tester.tap(find.byTooltip('Thêm nhắc nhở'));
+    await tapRoundIcon(tester, 'Thêm nhắc nhở');
     await settle(tester);
-    await tester.tap(find.widgetWithText(FilledButton, 'Thêm nhắc nhở'));
+    await tapGlass(tester, 'Thêm nhắc nhở');
     await settle(tester);
 
     final remindersAfter = await repository.reminders();

@@ -6,6 +6,8 @@ import 'package:healthtrack/core/token_storage.dart';
 import 'package:healthtrack/main.dart';
 import 'package:integration_test/integration_test.dart';
 
+import 'glass_helpers.dart';
+
 /// E2E thật: app trên Simulator nói chuyện với backend đang chạy (`make up`) và đã seed (`make seed`).
 ///   cd mobile && flutter test integration_test/e2e_backend_test.dart -d THIET_BI \
 ///     --dart-define=API_URL=http://localhost:8200/api/v1
@@ -39,13 +41,13 @@ void main() {
         'demo@healthtrack.example',
       );
       await tester.enterText(find.byType(TextFormField).at(1), 'sai-mat-khau');
-      await tester.tap(find.widgetWithText(FilledButton, 'Đăng nhập'));
+      await tapGlass(tester, 'Đăng nhập');
       await settle(tester);
       expect(find.text('Email hoặc mật khẩu không đúng'), findsOneWidget);
 
       // 3. Đăng nhập đúng: vào Tổng quan, có dữ liệu seed
       await tester.enterText(find.byType(TextFormField).at(1), 'demo12345');
-      await tester.tap(find.widgetWithText(FilledButton, 'Đăng nhập'));
+      await tapGlass(tester, 'Đăng nhập');
       await settle(tester);
       expect(find.text('Hôm nay'), findsWidgets);
       expect(find.text('N'), findsOneWidget); // "Người dùng Demo"
@@ -83,7 +85,7 @@ void main() {
       // 4. Ghi thêm nước (màn của nút +)
       router.push('/add');
       await settle(tester);
-      await tester.tap(find.widgetWithText(FilledButton, 'Thêm nước'));
+      await tapGlass(tester, 'Thêm nước');
       await settle(tester);
       expect(
         find.text('Hôm nay'),
@@ -93,9 +95,9 @@ void main() {
       // 5. Đăng xuất
       router.go('/profile');
       await settle(tester);
-      await tester.tap(find.widgetWithText(OutlinedButton, 'Đăng xuất'));
+      await tester.tap(find.text('Đăng xuất'));
       await settle(tester);
-      await tester.tap(find.widgetWithText(TextButton, 'Đăng xuất'));
+      await tester.tap(find.text('Đăng xuất').last);
       await settle(tester);
       expect(find.text('Đăng nhập'), findsWidgets);
       expect(await SecureTokenStorage().read(), isNull);

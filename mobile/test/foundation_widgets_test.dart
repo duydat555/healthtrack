@@ -92,6 +92,52 @@ void main() {
     expect(tapped, isTrue);
   });
 
+  testWidgets(
+    'SectionHeader không tràn ở 375 px, chữ lớn và tiêu đề dài (#145)',
+    (tester) async {
+      tester.view
+        ..physicalSize = const Size(375, 800)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      for (final scale in [1.0, 2.0]) {
+        for (final header in [
+          const SectionHeader('Chỉ số hôm nay'),
+          SectionHeader('Lịch sử hoạt động', onTap: () {}),
+          SectionHeader(
+            'Tiêu đề rất dài để kiểm tra việc xuống dòng khi thiếu chỗ',
+            onTap: () {},
+            actionLabel: 'Xem tất cả',
+          ),
+        ]) {
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: AppTheme.dark,
+              builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(context)
+                    .copyWith(textScaler: TextScaler.linear(scale)),
+                child: child!,
+              ),
+              home: Scaffold(
+                body: Padding(padding: const EdgeInsets.all(20), child: header),
+              ),
+            ),
+          );
+          expect(tester.takeException(), isNull);
+        }
+      }
+      // Tiêu đề ngắn có onTap vẫn nằm trên một dòng (trước đây bị chia đôi chỗ trống nên xuống dòng).
+      await tester.pumpWidget(
+        _host(
+          Padding(
+            padding: const EdgeInsets.all(20),
+            child: SectionHeader('Cân nặng', onTap: () {}),
+          ),
+        ),
+      );
+      expect(tester.getSize(find.text('Cân nặng')).height, lessThan(30));
+    },
+  );
+
   testWidgets('MetricCard cung cấp nhãn truy cập và vẽ biểu đồ xu hướng', (
     tester,
   ) async {
