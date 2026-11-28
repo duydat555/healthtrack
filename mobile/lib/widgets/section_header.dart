@@ -30,19 +30,23 @@ class SectionHeader extends StatelessWidget {
             constraints: const BoxConstraints(minHeight: 28),
             child: Row(
               children: [
-                Flexible(child: Text(title, style: context.text.sectionTitle)),
+                // Expanded (không phải Flexible + Spacer, vốn chia đôi chỗ trống): tiêu đề dùng hết
+                // phần còn lại và chỉ xuống dòng khi thật sự thiếu chỗ, không tràn.
+                Expanded(child: Text(title, style: context.text.sectionTitle)),
                 if (onTap != null) ...[
-                  const Spacer(),
                   if (actionLabel != null)
-                    Text(
-                      actionLabel!,
-                      style: context.text.secondary.copyWith(
-                        color: c.brandText,
+                    Flexible(
+                      child: Text(
+                        actionLabel!,
+                        textAlign: TextAlign.end,
+                        style: context.text.secondary.copyWith(
+                          color: c.brandText,
+                        ),
                       ),
                     ),
                   const SizedBox(width: AppSpacing.xxs),
                   Icon(
-                    actionLabel != null ? AppIcons.chevron : AppIcons.chevron,
+                    AppIcons.chevron,
                     color: actionLabel != null ? c.brandText : c.inkSoft,
                     size: actionLabel != null ? 14 : 22,
                   ),
