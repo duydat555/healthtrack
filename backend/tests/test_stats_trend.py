@@ -69,11 +69,35 @@ async def test_sleep_counts_on_wake_up_day(client: AsyncClient) -> None:
     assert values["2026-03-09"] is None
 
 
-async def test_steps_have_no_data_yet(client: AsyncClient) -> None:
+async def test_steps_and_calories_come_from_their_tables(client: AsyncClient) -> None:
     h = await auth_headers(client)
-    body = (await client.get(TREND, headers=h, params=_params("steps"))).json()
-    assert body["unit"] == "steps"
-    assert all(p["value"] is None for p in body["points"])
+    empty = (await client.get(TREND, headers=h, params=_params("steps"))).json()
+    assert empty["unit"] == "steps"
+    assert all(p["value"] is None for p in empty["points"])
+
+    await client.post("/api/v1/steps", headers=h, json={"steps": 4200, "day": "2026-03-09"})
+    await client.post("/api/v1/steps", headers=h, json={"steps": 8100, "day": "2026-03-10"})
+    steps = (await client.get(TREND, headers=h, params=_params("steps"))).json()
+    values = {p["date"]: p["value"] for p in steps["points"]}
+    assert values["2026-03-09"] == 4200
+    assert values["2026-03-10"] == 8100
+    assert values["2026-03-08"] is None
+
+    for name, kcal in (("Phở bò", 450), ("Cơm gà", 600)):
+        res = await client.post(
+            "/api/v1/meals",
+            headers=h,
+            json={
+                "meal_type": "lunch",
+                "name": name,
+                "calories": kcal,
+                "logged_at": "2026-03-10T05:00:00Z",
+            },
+        )
+        assert res.status_code == 201, res.text
+    cal = (await client.get(TREND, headers=h, params=_params("calories"))).json()
+    assert cal["unit"] == "kcal"
+    assert {p["date"]: p["value"] for p in cal["points"]}["2026-03-10"] == 1050
 
 
 async def test_only_own_data(client: AsyncClient) -> None:

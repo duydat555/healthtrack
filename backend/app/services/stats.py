@@ -6,7 +6,8 @@ Quy ước "giá trị theo ngày" của từng chỉ số:
 - sleep: tổng phút của các giấc ngủ kết thúc (``end_at``) trong ngày; mục tiêu tuần so với
   trung bình mỗi đêm
 - weight: cân nặng ghi cuối cùng trong ngày
-- steps, calories: chưa có bảng dữ liệu nên chưa có giá trị
+- steps: số bước của ngày (``step_logs.day``, mỗi ngày một dòng)
+- calories: tổng kcal các bữa ăn ghi trong ngày (``meal_logs.logged_at``)
 """
 
 from collections import defaultdict
@@ -16,8 +17,10 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.goal import Goal
+from app.models.meal_log import MealLog
 from app.models.medication import Medication, MedicationLog
 from app.models.sleep_log import SleepLog
+from app.models.step_log import StepLog
 from app.models.water_log import WaterLog
 from app.models.weight_log import WeightLog
 from app.schemas.goal import METRIC_UNITS
@@ -71,6 +74,18 @@ async def daily_values(
         for start_at, end_at in (await db.execute(stmt)).all():
             minutes = (as_utc(end_at) - as_utc(start_at)).total_seconds() // 60
             totals[_day_of(end_at, tz_offset)] += minutes
+    elif metric == "steps":
+        stmt = select(StepLog.day, StepLog.steps).where(
+            StepLog.user_id == user_id, StepLog.day >= start, StepLog.day <= end
+        )
+        for day, steps in (await db.execute(stmt)).all():
+            totals[day] += steps
+    elif metric == "calories":
+        stmt = select(MealLog.logged_at, MealLog.calories).where(
+            MealLog.user_id == user_id, MealLog.logged_at >= lo, MealLog.logged_at < hi
+        )
+        for logged_at, kcal in (await db.execute(stmt)).all():
+            totals[_day_of(logged_at, tz_offset)] += kcal
     elif metric == "weight":
         stmt = (
             select(WeightLog.logged_at, WeightLog.weight_kg)
